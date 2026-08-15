@@ -3,8 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>نظام إدارة معرض الفؤاد للسراميك -البورسلين - ادوات صحية </title>
+    <title>نظام إدارة معرض الفؤاد للسراميك - البورسلين - أدوات صحية</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- مكتبة SheetJS لتصدير ملف إكسيل بشيتات متعددة -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
         :root {
             --bg-main: #f4f7f6;
@@ -31,7 +33,7 @@
             background: white; padding: 40px; border-radius: 12px; width: 420px;
             box-shadow: 0 15px 25px rgba(0,0,0,0.2); text-align: center;
         }
-        .login-box h2 { margin-bottom: 25px; color: #2c3e50; font-size: 1.2rem; }
+        .login-box h2 { margin-bottom: 25px; color: #2c3e50; font-size: 1.1rem; }
 
         /* الهيكل الرئيسي للتطبيق */
         .app-container { display: flex; width: 100%; height: 100%; }
@@ -41,11 +43,11 @@
             width: var(--sidebar-width); background: #2c3e50; color: white;
             display: flex; flex-direction: column; height: 100%;
         }
-        .brand { padding: 20px; text-align: center; font-size: 1.1rem; font-weight: bold; background: #1a252f; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .brand { padding: 20px; text-align: center; font-size: 0.95rem; font-weight: bold; background: #1a252f; border-bottom: 1px solid rgba(255,255,255,0.1); }
         .menu-list { list-style: none; flex: 1; overflow-y: auto; }
         .menu-list li a {
-            display: flex; align-items: center; padding: 12px 20px; color: #bdc3c7;
-            text-decoration: none; transition: 0.2s; border-right: 4px solid transparent; font-size: 0.9rem;
+            display: flex; align-items: center; padding: 11px 20px; color: #bdc3c7;
+            text-decoration: none; transition: 0.2s; border-right: 4px solid transparent; font-size: 0.88rem;
             cursor: pointer;
         }
         .menu-list li.active a, .menu-list li a:hover {
@@ -83,32 +85,40 @@
         th { background: #f8f9fa; color: #34495e; }
 
         /* طباعة الفاتورة */
-        #invoice-print-view { display: none; background: white; padding: 20px; color: black; font-size: 1rem; }
+        #invoice-print-view { display: none; }
+        
         @media print {
             body * { visibility: hidden; }
             #invoice-print-view, #invoice-print-view * { visibility: visible; }
             #invoice-print-view { 
                 display: block !important;
-                position: absolute; 
-                left: 0; 
-                top: 0; 
-                width: 100% !important; 
-                padding: 10px;
-                background: white;
+                position: absolute; left: 0; top: 0; width: 100%; 
+                background: white; color: black; font-family: Arial, sans-serif; direction: rtl; padding: 10px;
             }
-            @page {
-                size: auto;
-                margin: 5mm;
-            }
+            @page { size: A4; margin: 8mm; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+
+            .print-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-weight: bold; }
+            .print-header .title-box { border: 2px solid #000; padding: 5px 30px; font-size: 20px; font-weight: bold; background: #f0f0f0; }
+            .print-header .date-box { border: 1px solid #000; padding: 4px 10px; font-size: 13px; }
+            
+            .print-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; text-align: center; }
+            .print-table th, .print-table td { border: 1px solid #000; padding: 5px 8px; font-size: 13px; font-weight: bold; }
+            .gray-bg { background-color: #e0e0e0 !important; }
+            
+            .print-footer { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 10px; }
+            .footer-left { display: flex; gap: 10px; flex: 1; }
+            .count-box, .tafqeet-box { border: 1px solid #000; padding: 5px 12px; font-weight: bold; height: max-content; font-size: 13px; }
+            .tafqeet-box { flex: 1; max-width: 450px; text-align: right; background: #fafafa; }
+            
+            .totals-table { width: 260px; border-collapse: collapse; text-align: center; }
+            .totals-table th, .totals-table td { border: 1px solid #000; padding: 4px 8px; font-size: 13px; font-weight: bold; }
+            .totals-table td { width: 60%; background: #fff; }
+            .totals-table th { width: 40%; }
         }
         
         .footer-rights {
-            text-align: center;
-            padding: 15px;
-            background: #1a252f;
-            color: #bdc3c7;
-            font-size: 0.85rem;
-            border-top: 1px solid rgba(255,255,255,0.1);
+            text-align: center; padding: 12px; background: #1a252f; color: #bdc3c7; font-size: 0.8rem; border-top: 1px solid rgba(255,255,255,0.1);
         }
     </style>
 </head>
@@ -127,11 +137,11 @@
             </div>
             <div class="form-group" style="margin-bottom: 15px;">
                 <label>اسم المستخدم</label>
-                <input type="text" id="login-user" placeholder="اكتب اسمك..." value="أماني">
+                <input type="text" id="login-user" value="أماني">
             </div>
             <div class="form-group" style="margin-bottom: 20px;">
-                <label id="pass-label">كلمة المرور (مدير النظام: 2026)</label>
-                <input type="password" id="login-pass" placeholder="أدخل كلمة المرور..." value="2026">
+                <label id="pass-label">كلمة المرور </label>
+                <input type="password" id="login-pass" value="2026">
             </div>
             <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="handleLogin()">دخول للنظام</button>
         </div>
@@ -139,10 +149,11 @@
 
     <div class="app-container">
         <div class="sidebar">
-            <div class="brand"><i class="fa-solid fa-cubes"></i> معرض الفؤاد للسراميك - بورسلين - أدوات صحية  </div>
+            <div class="brand"><i class="fa-solid fa-cubes"></i> معرض الفؤاد للسراميك والبورسلين</div>
             <ul class="menu-list">
                 <li id="menu-dashboard" class="active"><a onclick="checkAndNavigate('dashboard', true)"><i class="fa-solid fa-chart-pie"></i> لوحة التحكم 🔒</a></li>
-                <li id="menu-sales"><a onclick="checkAndNavigate('sales', false)"><i class="fa-solid fa-file-invoice-dollar"></i> المبيعات والفواتير</a></li>
+                <li id="menu-sales"><a onclick="checkAndNavigate('sales', false)"><i class="fa-solid fa-file-invoice-dollar"></i> المبيعات وفاتورة جديدة</a></li>
+                <li id="menu-invoices-archive"><a onclick="checkAndNavigate('invoices-archive', false)"><i class="fa-solid fa-folder-open" style="color: #f1c40f;"></i> أرشيف وفواتير المبيعات السابقة</a></li>
                 <li id="menu-branches"><a onclick="checkAndNavigate('branches', false)"><i class="fa-solid fa-code-branch"></i> الفروع والتحويلات</a></li>
                 <li id="menu-contractors"><a onclick="checkAndNavigate('contractors', false)"><i class="fa-solid fa-helmet-safety"></i> حسابات الصنايعية والمقاولين</a></li>
                 <li id="menu-reservations"><a onclick="checkAndNavigate('reservations', false)"><i class="fa-solid fa-bookmark"></i> حجوزات العربون والمخزون</a></li>
@@ -152,7 +163,7 @@
                 <li id="menu-customers"><a onclick="checkAndNavigate('customers', false)"><i class="fa-solid fa-users"></i> حسابات العملاء</a></li>
                 <li id="menu-treasury"><a onclick="checkAndNavigate('treasury', true)"><i class="fa-solid fa-vault"></i> الخزنة والمصروفات 🔒</a></li>
                 <li id="menu-reports"><a onclick="checkAndNavigate('reports', true)"><i class="fa-solid fa-chart-line"></i> التقارير والأرباح 🔒</a></li>
-                <li id="menu-settings"><a onclick="checkAndNavigate('settings', true)"><i class="fa-solid fa-file-excel"></i> التصدير الشامل (Excel) 🔒</a></li>
+                <li id="menu-settings"><a onclick="checkAndNavigate('settings', true)"><i class="fa-solid fa-file-excel" style="color: #27ae60;"></i> التصدير المنفصل للإكسيل 🔒</a></li>
                 <li id="menu-passwords"><a onclick="checkAndNavigate('passwords', true)"><i class="fa-solid fa-key"></i> تغيير كلمات السر 🔒</a></li>
                 <li><a onclick="logout()" style="color: #ff7675;"><i class="fa-solid fa-right-from-bracket"></i> خروج</a></li>
             </ul>
@@ -181,25 +192,25 @@
                     </table>
                 </div>
 
-                <!-- المبيعات والفواتير -->
+                <!-- المبيعات وفاتورة جديدة -->
                 <div id="sales" class="page-section">
                     <h3>إنشاء فاتورة بيع سيراميك وتحديد المندوب والفرع</h3>
                     <div class="form-container" style="background: #e8f8f5;">
-                        <div class="form-group"><label>الفرع المسؤول (يدوى)</label><input type="text" id="sales-branch-manual" placeholder="اكتب اسم الفرع هنا..."></div>
-                        <div class="form-group"><label>اسم العميل (يدوى)</label><input type="text" id="sales-cust-name-manual" placeholder="اكتب اسم العميل هنا..."></div>
+                        <div class="form-group"><label>الفرع المسؤول</label><input type="text" id="sales-branch-manual" value="المعرض الرئيسي"></div>
+                        <div class="form-group"><label>اسم العميل</label><input type="text" id="sales-cust-name-manual" placeholder="اسم العميل..."></div>
                         <div class="form-group"><label>رقم الهاتف (للواتساب)</label><input type="text" id="sales-cust-phone" placeholder="01xxxxxxxx"></div>
-                        <div class="form-group"><label>المندوب / البائع (يدوى)</label><input type="text" id="sales-rep-manual" placeholder="اكتب اسم المندوب هنا..."></div>
+                        <div class="form-group"><label>المندوب / البائع</label><input type="text" id="sales-rep-manual" placeholder="اسم المندوب..."></div>
                         <div class="form-group"><label>طريقة الدفع</label><select id="sales-pay-type"><option value="كاش">كاش (نقدي)</option><option value="آجل">آجل (على الحساب)</option></select></div>
                     </div>
 
                     <div class="form-container">
                         <div class="form-group" style="grid-column: span 2;"><label>بحث عن الصنف بالمخزن</label><input type="text" id="sales-search-box" placeholder="اكتب للبحث..." oninput="filterSalesProducts()"></div>
                         <div class="form-group"><label>اختر الصنف</label><select id="sales-product-select" onchange="onSalesProductChange()"></select></div>
-                        <div class="form-group"><label>الفرز</label><input type="text" id="sales-grade" placeholder="الفرز الأول..."></div>
-                        <div class="form-group"><label>الكمية بالمتر</label><input type="number" id="sales-qty-meter" value="0" placeholder="متر"></div>
-                        <div class="form-group"><label>الكمية بالبلاطة</label><input type="number" id="sales-qty-tile" value="0" placeholder="بلاطة"></div>
-                        <div class="form-group"><label>الكمية بالكرتونة</label><input type="number" id="sales-qty-carton" value="0" placeholder="كرتونة"></div>
-                        <div class="form-group"><label>سعر البيع للوحدة</label><input type="number" id="sales-custom-price" placeholder="يظهر تلقائياً"></div>
+                        <div class="form-group"><label>الفرز</label><input type="text" id="sales-grade" value="الفرز الأول"></div>
+                        <div class="form-group"><label>الكمية بالمتر</label><input type="number" id="sales-qty-meter" value="0"></div>
+                        <div class="form-group"><label>الكمية بالبلاطة</label><input type="number" id="sales-qty-tile" value="0"></div>
+                        <div class="form-group"><label>الكمية بالكرتونة</label><input type="number" id="sales-qty-carton" value="0"></div>
+                        <div class="form-group"><label>سعر البيع للوحدة</label><input type="number" id="sales-custom-price"></div>
                         <button class="btn btn-secondary" onclick="addInvoiceItem()"><i class="fa-solid fa-plus"></i> إضافة للسلة</button>
                     </div>
 
@@ -211,8 +222,29 @@
                         <p>الإجمالي: <span id="sales-total">0</span> ج.م</p>
                         <div class="form-group" style="display:inline-flex; width: 150px; margin: 10px 0;"><label>الخصم</label><input type="number" id="sales-discount" value="0" oninput="updateSalesTotal()"></div>
                         <h4>الصافي النهائي: <span id="sales-net" style="color:var(--primary)">0</span> ج.م</h4><br>
-                        <button class="btn btn-primary" onclick="submitInvoice()"><i class="fa-solid fa-print"></i> حفظ وطباعة الفاتورة وعمولة المندوب</button>
+                        <button class="btn btn-primary" onclick="submitInvoice()"><i class="fa-solid fa-print"></i> حفظ وترحيل وطباعة الفاتورة</button>
                     </div>
+                </div>
+
+                <!-- قسم أرشيف وفواتير المبيعات السابقة -->
+                <div id="invoices-archive" class="page-section">
+                    <h3><i class="fa-solid fa-folder-open"></i> سجل جميع فواتير المبيعات المحفوظة</h3>
+                    <p style="margin-bottom: 15px; color: #7f8c8d;">هنا يتم حفظ كافة الفواتير التي تم إصدارها تلقائياً للرجوع إليها في أي وقت.</p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>رقم الفاتورة</th>
+                                <th>التاريخ والوقت</th>
+                                <th>اسم العميل</th>
+                                <th>الفرع</th>
+                                <th>الموظف/المندوب</th>
+                                <th>الإجمالي (ج.م)</th>
+                                <th>الصافي (ج.م)</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="archive-invoices-tbody"></tbody>
+                    </table>
                 </div>
 
                 <!-- الفروع والتحويلات -->
@@ -220,13 +252,13 @@
                     <h3>نظرة عامة على مخزون الفروع وتحويل البضائع</h3>
                     <div class="form-container" style="background: #eef9ff;">
                         <div class="form-group"><label>الصنف المطلوب تحويله</label><select id="tr-product-select"></select></div>
-                        <div class="form-group"><label>من فرع / مخزن</label><input type="text" id="tr-from" placeholder="اسم الفرع المحول منه..."></div>
-                        <div class="form-group"><label>إلى فرع / مخزن</label><input type="text" id="tr-to" placeholder="اسم الفرع المحول إليه..."></div>
+                        <div class="form-group"><label>من فرع / مخزن</label><input type="text" id="tr-from" value="المعرض الرئيسي"></div>
+                        <div class="form-group"><label>إلى فرع / مخزن</label><input type="text" id="tr-to" value="فرع الاستلام"></div>
                         <div class="form-group"><label>الكمية المحولة</label><input type="number" id="tr-qty" value="10"></div>
                         <button class="btn btn-primary" onclick="executeBranchTransfer()"><i class="fa-solid fa-exchange-alt"></i> تنفيذ التحويل بين الفروع</button>
                     </div>
                     <table>
-                        <thead><tr><th>رقم الحركة</th><th>الصنف</th><th>الكمية</th><th>من فرع</th><th>إلى فرع</th><th>التوقيت</th></tr></thead>
+                        <thead><tr><th>رقم الحركة</th><th>الصنف</th><th>الكمية</th><th>من فرع</th><th>إلى فرع</th><th>التوقيت</th><th>الإجراء</th></tr></thead>
                         <tbody id="transfers-table-body"></tbody>
                     </table>
                 </div>
@@ -236,13 +268,13 @@
                     <h3>إدارة حسابات الصنايعية والمقاولين (تركيبات وقص)</h3>
                     <div class="form-container" style="background: #fcf3cf;">
                         <div class="form-group"><label>اسم الصنايعي / المقاول</label><input type="text" id="contr-name" placeholder="اسم الصنايعي"></div>
-                        <div class="form-group"><label>نوع الخدمة</label><select id="contr-service"><option value="تركيب سيراميك (بالمتر)">تركيب سيراميك (بالمتر)</option><option value="قص ليزر وتشطيبة (بالمتر)">قص ليزر وتشطيبة (بالمتر)</option><option value="مصاريف مقطوعة للتركيب">مصاريف مقطوعة</option></select></div>
-                        <div class="form-group"><label>الكمية أو الأمتار المنفذة</label><input type="number" id="contr-qty" value="50"></div>
-                        <div class="form-group"><label>الأجرة المتفق عليها للوحدة / المقطوعة</label><input type="number" id="contr-rate" value="15"></div>
-                        <button class="btn btn-warning" style="color:black;" onclick="addContractorDues()"><i class="fa-solid fa-helmet-safety"></i> تسجيل المستحقات الأسبوعية</button>
+                        <div class="form-group"><label>نوع الخدمة</label><select id="contr-service"><option value="تركيب سيراميك (بالمتر)">تركيب سيراميك (بالمتر)</option><option value="قص ليزر وتشطيبة">قص ليزر وتشطيبة</option><option value="مصاريف مقطوعة">مصاريف مقطوعة</option></select></div>
+                        <div class="form-group"><label>الكمية أو الأمتار</label><input type="number" id="contr-qty" value="50"></div>
+                        <div class="form-group"><label>الأجرة للوحدة</label><input type="number" id="contr-rate" value="15"></div>
+                        <button class="btn btn-warning" style="color:black;" onclick="addContractorDues()"><i class="fa-solid fa-helmet-safety"></i> تسجيل المستحقات</button>
                     </div>
                     <table>
-                        <thead><tr><th>الصنايعي</th><th>الخدمة المنفذة</th><th>الكمية</th><th>المبلغ المستحق</th><th>الحالة</th><th>إجراء</th></tr></thead>
+                        <thead><tr><th>الصنايعي</th><th>الخدمة</th><th>الكمية</th><th>المبلغ المستحق</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
                         <tbody id="contractors-table-body"></tbody>
                     </table>
                 </div>
@@ -255,64 +287,60 @@
                         <div class="form-group"><label>الصنف المراد حجزه</label><select id="res-prod-select"></select></div>
                         <div class="form-group"><label>الكمية المحجوزة (متر)</label><input type="number" id="res-qty" value="20"></div>
                         <div class="form-group"><label>قيمة العربون المدفوع</label><input type="number" id="res-deposit" value="500"></div>
-                        <button class="btn btn-secondary" onclick="createReservation()"><i class="fa-solid fa-bookmark"></i> حجز الكمية وخصمها من الرصيد المتاح</button>
+                        <button class="btn btn-secondary" onclick="createReservation()"><i class="fa-solid fa-bookmark"></i> حجز الكمية وخصمها</button>
                     </div>
                     <table>
-                        <thead><tr><th>العميل</th><th>الصنف المحجوز</th><th>الكمية</th><th>العربون المدفوع</th><th>التاريخ</th><th>الحالة</th></tr></thead>
+                        <thead><tr><th>العميل</th><th>الصنف المحجوز</th><th>الكمية</th><th>العربون</th><th>التاريخ</th><th>الحالة</th><th>الإجراء</th></tr></thead>
                         <tbody id="reservations-table-body"></tbody>
                     </table>
                 </div>
 
                 <!-- إشعارات الواتساب الآلية -->
                 <div id="whatsapp" class="page-section">
-                    <h3>إرسال إشعارات وتنبيهات العملاء الفورية عبر الواتساب (WhatsApp API)</h3>
+                    <h3>إرسال إشعارات وتنبيهات العملاء الفورية عبر الواتساب</h3>
                     <div class="form-container" style="background: #eafaf1;">
                         <div class="form-group"><label>اسم العميل</label><input type="text" id="wa-name" placeholder="اسم العميل"></div>
-                        <div class="form-group"><label>رقم الهاتف (مفصول بمفتاح الدولة)</label><input type="text" id="wa-phone" placeholder="2010xxxxxxxx"></div>
-                        <div class="form-group"><label>نوع الرسالة الجاهزة</label><select id="wa-type">
-                            <option value="invoice">تأكيد تفاصيل الفاتورة والمشتريات</option>
-                            <option value="delivery">تنبيه بموعد الشحن والتسليم للموقع</option>
-                            <option value="debt">كشف حساب مختصر (مطالبة بالمتبقي)</option>
-                        </select></div>
-                        <div class="form-group" style="grid-column: span 2;"><label>مبلغ الدين أو التفاصيل الإضافية</label><input type="text" id="wa-details" placeholder="مثال: متبقي مبلغ 1500 جنيه"></div>
-                        <a id="wa-send-btn" href="#" target="_blank" class="btn btn-whatsapp" style="justify-content:center; grid-column: span 1;"><i class="fa-brands fa-whatsapp fa-lg"></i> إرسال عبر تطبيق واتساب فوراً</a>
+                        <div class="form-group"><label>رقم الهاتف</label><input type="text" id="wa-phone" placeholder="2010xxxxxxxx"></div>
+                        <div class="form-group"><label>نوع الرسالة</label><select id="wa-type"><option value="invoice">تأكيد تفاصيل الفاتورة</option><option value="delivery">تنبيه بموعد الشحن</option><option value="debt">مطالبة بالمتبقي</option></select></div>
+                        <div class="form-group" style="grid-column: span 2;"><label>تفاصيل إضافية</label><input type="text" id="wa-details" placeholder="مثال: متبقي مبلغ 1500 جنيه"></div>
+                        <a id="wa-send-btn" href="#" target="_blank" class="btn btn-whatsapp" style="justify-content:center;"><i class="fa-brands fa-whatsapp fa-lg"></i> إرسال عبر تطبيق واتساب فوراً</a>
                     </div>
                 </div>
 
                 <!-- المرتجعات -->
                 <div id="returns" class="page-section">
-                    <h3>إدارة مرتجعات السيراميك (استرجاع واستبدال)</h3>
+                    <h3>إدارة مرتجعات السيراميك</h3>
                     <div class="form-container" style="background: #fef9e7;">
                         <div class="form-group"><label>اسم العميل</label><select id="ret-cust-select"></select></div>
-                        <div class="form-group"><label>نوع العملية</label><select id="ret-type"><option value="استرجاع نقدي/خصم من الدين">استرجاع (نقدي أو خصم من الدين)</option><option value="استبدال بصنف آخر">استبدال بصنف آخر</option></select></div>
+                        <div class="form-group"><label>نوع العملية</label><select id="ret-type"><option value="استرجاع نقدي/خصم من الدين">استرجاع نقدي / خصم من الدين</option><option value="استبدال بصنف آخر">استبدال بصنف آخر</option></select></div>
                         <div class="form-group"><label>الصنف المرتجع</label><select id="ret-product-select"></select></div>
                         <div class="form-group"><label>الكمية المرتجعة</label><input type="number" id="ret-qty" value="1"></div>
                         <div class="form-group"><label>سعر الاسترداد للوحدة</label><input type="number" id="ret-price" placeholder="سعر المتر"></div>
                         <div class="form-group" style="grid-column: span 2;"><label>سبب المرتجع</label><input type="text" id="ret-reason" placeholder="مثال: زيادة بضاعة، كسر"></div>
-                        <button class="btn btn-warning" style="color:black;" onclick="processReturn()"><i class="fa-solid fa-rotate-left"></i> إتمام المرتجع وإعادة الكمية للمخزن</button>
+                        <button class="btn btn-warning" style="color:black;" onclick="processReturn()"><i class="fa-solid fa-rotate-left"></i> إتمام المرتجع وإعادة الكمية</button>
                     </div>
                     <table>
-                        <thead><tr><th>التاريخ</th><th>العميل</th><th>نوع العملية</th><th>الصنف</th><th>الكمية</th><th>القيمة المالية</th><th>السبب</th></tr></thead>
+                        <thead><tr><th>التاريخ</th><th>العميل</th><th>نوع العملية</th><th>الصنف</th><th>الكمية</th><th>القيمة المالية</th><th>السبب</th><th>الإجراء</th></tr></thead>
                         <tbody id="returns-table-body"></tbody>
                     </table>
                 </div>
 
                 <!-- المخازن والنواقص -->
                 <div id="inventory" class="page-section">
-                    <h3>إدارة المخازن وكروت الأصناف وتنبيهات النواقص (Reorder Level)</h3>
+                    <h3>إدارة المخازن وكروت الأصناف وتنبيهات النواقص</h3>
                     <div class="form-container">
                         <div class="form-group"><label>اسم الصنف</label><input type="text" id="p-name"></div>
                         <div class="form-group"><label>الشركة / المصنع</label><input type="text" id="p-brand"></div>
                         <div class="form-group"><label>المقاس</label><input type="text" id="p-size" placeholder="60x60"></div>
                         <div class="form-group"><label>الباركود</label><input type="text" id="p-barcode"></div>
                         <div class="form-group"><label>الرصيد المتاح</label><input type="number" id="p-stock" value="50"></div>
-                        <div class="form-group"><label>حد الطلب (Reorder Level)</label><input type="number" id="p-min" value="10"></div>
+                        <div class="form-group"><label>حد الطلب</label><input type="number" id="p-min" value="10"></div>
                         <div class="form-group"><label>سعر التكلفة</label><input type="number" id="p-cost-base"></div>
                         <div class="form-group"><label>سعر البيع</label><input type="number" id="p-price-base"></div>
                         <button class="btn btn-primary" onclick="saveProduct()"><i class="fa-solid fa-save"></i> حفظ الصنف</button>
                     </div>
                     <table>
-                        <thead><tr><th>الباركود</th><th>الصنف والشركة</th><th>المقاس</th><th>الرصيد</th><th>حد الطلب</th><th>الحالة التنبيهية</th></tr></thead>
+                        <thead><tr><th>الباركود</th><th>الصنف والشركة</th><th>المقاس</th><th>الرصيد</th><th>سعر البيع</th><th>حد الطلب</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
                         <tbody id="inventory-table-body"></tbody>
                     </table>
                 </div>
@@ -329,7 +357,7 @@
                         <button class="btn btn-primary" onclick="saveCustomer()"><i class="fa-solid fa-user-plus"></i> إضافة عميل</button>
                     </div>
                     <table>
-                        <thead><tr><th>الاسم</th><th>الهاتف</th><th>العنوان</th><th>مدفوع</th><th>المتبقي</th></tr></thead>
+                        <thead><tr><th>الاسم</th><th>الهاتف</th><th>العنوان</th><th>مدفوع</th><th>المتبقي</th><th>الإجراء</th></tr></thead>
                         <tbody id="customers-table-body"></tbody>
                     </table>
                 </div>
@@ -345,7 +373,7 @@
                         <button class="btn btn-danger" onclick="saveTreasury()"><i class="fa-solid fa-money-bill-wave"></i> ترحيل الحركة المالية</button>
                     </div>
                     <table>
-                        <thead><tr><th>نوع الحركة</th><th>البند</th><th>المبلغ</th><th>البيان</th><th>التوقيت</th></tr></thead>
+                        <thead><tr><th>نوع الحركة</th><th>البند</th><th>المبلغ</th><th>البيان</th><th>التوقيت</th><th>الإجراء</th></tr></thead>
                         <tbody id="treasury-table-body"></tbody>
                     </table>
                 </div>
@@ -356,16 +384,16 @@
                     <div class="grid-4">
                         <div class="stat-card"><div><h3 id="rep-sales-net">0 ج.م</h3><p>صافي المبيعات</p></div></div>
                         <div class="stat-card" style="border-right-color: #9b59b6"><div><h3 id="rep-expenses">0 ج.م</h3><p>إجمالي المصروفات</p></div></div>
-                        <div class="stat-card" style="border-right-color: #e74c3c"><div><h3 id="rep-commissions">0 ج.م</h3><p>إجمالي عمولات المناديب</p></div></div>
+                        <div class="stat-card" style="border-right-color: #e74c3c"><div><h3 id="rep-commissions">0 ج.م</h3><p>إجمالي العمولات</p></div></div>
                         <div class="stat-card" style="border-right-color: #1abc9c"><div><h3 id="rep-profits">0 ج.م</h3><p>صافي الربح التشغيلي</p></div></div>
                     </div>
                 </div>
 
-                <!-- إعدادات التصدير الشامل للأكسيل -->
+                <!-- إعدادات التصدير المنفصل للإكسيل (كل قسم في شيت مستقل داخل الملف) -->
                 <div id="settings" class="page-section">
-                    <h3>مركز التصدير الشامل لكل أقسام النظام</h3>
-                    <p style="margin-bottom: 20px;">يمكنك بضغطة زر تحميل ملف إكسيل مدمج يحتوي على تفاصيل المخازن، الحجوزات، الخزنة، التحويلات، والمرتجعات موزعة في شيتات منفصلة دفعة واحدة.</p>
-                    <button class="btn btn-success" style="font-size: 1.1rem; padding: 15px 30px;" onclick="exportCompleteERPReport()"><i class="fa-solid fa-file-excel fa-lg"></i> تحميل ملف إكسيل الشامل (شيتات مستقلة)</button>
+                    <h3><i class="fa-solid fa-file-excel" style="color: #27ae60;"></i> مركز التصدير الذكي (كل قسم في شيت مستقل)</h3>
+                    <p style="margin-bottom: 20px; color: #555;">من خلال الضغط على الزر أدناه، سيتم تحميل ملف إكسيل واحد مرتب ومنظم بطريقة تجعل **كل قسم (المبيعات، المخازن، العملاء، الخزنة، المرتجعات، التحويلات) في شيت وجدول مستقل بذاته** لسهولة المراجعة والعرض.</p>
+                    <button class="btn btn-success" style="font-size: 1.1rem; padding: 15px 30px;" onclick="exportSeparateSheetsExcel()"><i class="fa-solid fa-file-excel fa-lg"></i> تحميل ملف الإكسيل المقسم لشيتات مستقلة</button>
                 </div>
 
                 <!-- قسم تغيير كلمة السر -->
@@ -379,8 +407,8 @@
                                 <option value="warehouse">مسؤول المخازن</option>
                             </select>
                         </div>
-                        <div class="form-group"><label>كلمة المرور القديمة</label><input type="password" id="old-pass" placeholder="اكتب القديمة..."></div>
-                        <div class="form-group"><label>كلمة المرور الجديدة</label><input type="password" id="new-pass" placeholder="اكتب الجديدة..."></div>
+                        <div class="form-group"><label>كلمة المرور القديمة</label><input type="password" id="old-pass"></div>
+                        <div class="form-group"><label>كلمة المرور الجديدة</label><input type="password" id="new-pass"></div>
                         <button class="btn btn-primary" onclick="changeUserPassword()"><i class="fa-solid fa-save"></i> حفظ كلمة المرور</button>
                     </div>
                 </div>
@@ -394,25 +422,61 @@
         </div>
     </div>
 
-    <!-- طباعة الفاتورة المطلوبة -->
+    <!-- طباعة الفاتورة -->
     <div id="invoice-print-view">
-        <h2 style="text-align:center;">معرض الفؤاد للسراميك - بورسلين - أدوات صحية</h2>
-        <p style="text-align:center; font-weight:bold; margin-top:5px;">إدارة إبراهيم فؤاد / ت:01140151641-01120808845</p>
-        <p style="text-align:center; font-size:0.85rem; margin-top:3px;">العنوان: أول شوشة من شرق</p>
-        <hr style="margin: 10px 0;">
-        <p><strong>الفرع المسؤول:</strong> <span id="print-branch"></span> | <strong>التاريخ:</strong> <span id="print-date"></span></p>
-        <p><strong>الموظف:</strong> <span id="print-user"></span> | <strong>المندوب:</strong> <span id="print-rep"></span></p>
-        <p><strong>اسم العميل:</strong> <span id="print-customer"></span> | <strong>الهاتف:</strong> <span id="print-phone"></span></p>
-        <br>
-        <table style="width:100%; border:1px solid black;">
-            <thead><tr style="background:#eee;"><th>الصنف</th><th>الفرز</th><th>متر</th><th>بلاطة</th><th>كرتونة</th><th>السعر</th><th>الإجمالي</th></tr></thead>
+        <div class="print-header">
+            <div style="font-size: 12px; line-height: 1.4;">Page 1 of 1<br>معرض الفؤاد للسراميك</div>
+            <div class="title-box">فاتورة مبيعات</div>
+            <div class="date-box" id="print-top-datetime"></div>
+        </div>
+
+        <table class="print-table" style="margin-bottom: 15px;">
+            <tr>
+                <td id="print-user"></td><th class="gray-bg">الموظف</th>
+                <td id="print-date"></td><th class="gray-bg">التاريخ</th>
+                <td id="print-inv-no"></td><th class="gray-bg">رقم الفاتورة</th>
+            </tr>
+            <tr>
+                <td id="print-branch"></td><th class="gray-bg">الفرع</th>
+                <td colspan="3" id="print-customer"></td><th class="gray-bg">اسم العميل</th>
+            </tr>
+            <tr>
+                <td>-</td><th class="gray-bg">الفني</th>
+                <td colspan="3" id="print-rep"></td><th class="gray-bg">المندوب</th>
+            </tr>
+            <tr>
+                <td colspan="5" style="text-align: right;" id="print-notes"></td><th class="gray-bg">ملاحظات</th>
+            </tr>
+        </table>
+
+        <table class="print-table" style="margin-bottom: 5px;">
+            <thead>
+                <tr class="gray-bg">
+                    <th>الاجمالي</th>
+                    <th>السعر</th>
+                    <th>الكمية</th>
+                    <th>بلاطه</th>
+                    <th>كرتونه</th>
+                    <th style="width: 35%;">اسم الصنف</th>
+                    <th>كود الصنف</th>
+                    <th>مركز فرعي</th>
+                </tr>
+            </thead>
             <tbody id="print-table-body"></tbody>
         </table>
-        <br>
-        <h3 style="text-align:left;">الصافي النهائي: <span id="print-total-net"></span> ج.م</h3>
-        <br>
-        <div style="border-top: 1px dashed black; padding-top: 10px; font-size: 0.8rem; text-align: center;">
-            <p><strong>شروط المبيعات:</strong> المرتجع خلال 20 يوم من تاريخ الصرف - المعرض لا يقبل مرتجع الليزر</p>
+
+        <div class="print-footer">
+            <div class="footer-left">
+                <div class="count-box"><span id="print-count">0</span><span class="gray-bg" style="padding: 0 8px; border-right: 1px solid #000; margin-right: 5px;">العدد</span></div>
+                <div class="tafqeet-box" id="print-tafqeet">فقط لا غير.</div>
+            </div>
+            <table class="totals-table">
+                <tr><td id="print-sum-total">0.00</td><th class="gray-bg">الاجمالي</th></tr>
+                <tr><td id="print-discount-val">0.00</td><th class="gray-bg">خصم نقدي</th></tr>
+                <tr><td id="print-net-total">0.00</td><th class="gray-bg">الصافي</th></tr>
+                <tr><td id="print-paid">0.00</td><th class="gray-bg">المدفوع</th></tr>
+                <tr><td id="print-remain">0.00</td><th class="gray-bg">المتبقي</th></tr>
+            </table>
         </div>
     </div>
 
@@ -431,492 +495,689 @@
             transfers: JSON.parse(localStorage.getItem('erp_transfers')) || [],
             contractors: JSON.parse(localStorage.getItem('erp_contractors')) || [],
             reservations: JSON.parse(localStorage.getItem('erp_reservations')) || [],
-            auditLog: JSON.parse(localStorage.getItem('erp_audit')) || [],
-            cart: []
+            invoicesArchive: JSON.parse(localStorage.getItem('erp_invoicesArchive')) || [],
+            auditLog: JSON.parse(localStorage.getItem('erp_auditLog')) || [],
+            passwords: JSON.parse(localStorage.getItem('erp_passwords')) || { admin: '2026', cashier: '1234', warehouse: '4321' },
+            currentCart: []
         };
 
-        let ROLE_PASSWORDS = JSON.parse(localStorage.getItem('erp_passwords')) || {
-            admin: "2026",
-            cashier: "191999",
-            warehouse: "2861983"
-        };
+        function logAction(details) {
+            let user = state.currentUser || 'غير معروف';
+            let time = new Date().toLocaleString('ar-EG');
+            state.auditLog.unshift({ user, details, time });
+            localStorage.setItem('erp_auditLog', JSON.stringify(state.auditLog));
+            renderAuditLog();
+        }
+
+        function renderAuditLog() {
+            let tbody = document.getElementById('audit-log-table');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            state.auditLog.slice(0, 10).forEach(log => {
+                let tr = document.createElement('tr');
+                tr.innerHTML = `<td>${log.user}</td><td>${log.details}</td><td>${log.time}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
 
         function updatePasswordHint() {
-            const role = document.getElementById('login-role').value;
-            const passLabel = document.getElementById('pass-label');
-            const passInput = document.getElementById('login-pass');
-            passLabel.innerText = `كلمة المرور الحالية للحساب`;
-            passInput.value = ROLE_PASSWORDS[role];
-        }
-
-        function saveState() {
-            localStorage.setItem('erp_products', JSON.stringify(state.products));
-            localStorage.setItem('erp_customers', JSON.stringify(state.customers));
-            localStorage.setItem('erp_treasury', JSON.stringify(state.treasury));
-            localStorage.setItem('erp_returns', JSON.stringify(state.returns));
-            localStorage.setItem('erp_commissions', JSON.stringify(state.commissions));
-            localStorage.setItem('erp_transfers', JSON.stringify(state.transfers));
-            localStorage.setItem('erp_contractors', JSON.stringify(state.contractors));
-            localStorage.setItem('erp_reservations', JSON.stringify(state.reservations));
-            localStorage.setItem('erp_audit', JSON.stringify(state.auditLog));
-            localStorage.setItem('erp_passwords', JSON.stringify(ROLE_PASSWORDS));
-            renderAll();
-        }
-
-        function logAction(text) {
-            state.auditLog.unshift({ user: state.currentUser ? state.currentUser : 'مجهول', text, time: new Date().toLocaleString('ar-EG') });
-            saveState();
+            let role = document.getElementById('login-role').value;
+            let passLabel = document.getElementById('pass-label');
+            if (role === 'admin') passLabel.innerText = "كلمة المرور (مدير النظام)";
+            else if (role === 'cashier') passLabel.innerText = "كلمة المرور (كاشير المبيعات)";
+            else if (role === 'warehouse') passLabel.innerText = "كلمة المرور (مسؤول المخازن)";
         }
 
         function handleLogin() {
-            const user = document.getElementById('login-user').value.trim();
-            const role = document.getElementById('login-role').value;
-            const pass = document.getElementById('login-pass').value;
-            
-            if(pass !== ROLE_PASSWORDS[role]) {
-                return alert('كلمة المرور غير صحيحة لهذه الصلاحية!');
-            }
+            let role = document.getElementById('login-role').value;
+            let user = document.getElementById('login-user').value.trim();
+            let pass = document.getElementById('login-pass').value;
 
-            if(user !== '') {
-                state.currentUser = user;
-                state.currentRole = role;
-                document.getElementById('login-screen').style.display = 'none';
-                document.getElementById('user-badge').innerText = `المستخدم: ${user} (${role === 'admin' ? 'مدير النظام' : role === 'cashier' ? 'كاشير' : 'مسؤول المخازن'})`;
-                logAction(`تسجيل دخول للنظام بصلاحية: ${role}`);
-            } else {
-                alert("يرجى إدخال اسم المستخدم.");
-            }
+            if (!user) { alert('الرجاء كتابة اسم المستخدم'); return; }
+            if (pass !== state.passwords[role]) { alert('كلمة المرور غير صحيحة!'); return; }
+
+            state.currentRole = role;
+            state.currentUser = user;
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('user-badge').innerText = `${user} (${role === 'admin' ? 'مدير النظام' : role === 'cashier' ? 'كاشير' : 'المخازن'})`;
+            
+            applyRolePermissions();
+            initApp();
+            logAction(`تسجيل الدخول للنظام بنجاح`);
         }
 
         function logout() {
-            state.currentUser = null;
-            document.getElementById('login-screen').style.display = 'flex';
+            logAction(`تسجيل الخروج من النظام`);
+            location.reload();
         }
 
-        function changeUserPassword() {
-            const role = document.getElementById('chg-role').value;
-            const oldPass = document.getElementById('old-pass').value;
-            const newPass = document.getElementById('new-pass').value;
-
-            if(oldPass !== ROLE_PASSWORDS[role]) {
-                return alert('كلمة المرور القديمة غير صحيحة!');
-            }
-            if(!newPass) {
-                return alert('يرجى إدخال كلمة المرور الجديدة');
-            }
-
-            ROLE_PASSWORDS[role] = newPass;
-            saveState();
-            alert('تم تغيير كلمة المرور بنجاح!');
-            document.getElementById('old-pass').value = '';
-            document.getElementById('new-pass').value = '';
+        function applyRolePermissions() {
+            let role = state.currentRole;
+            let restrictedSections = ['dashboard', 'returns', 'inventory', 'treasury', 'reports', 'settings', 'passwords'];
+            
+            restrictedSections.forEach(secId => {
+                let menuEl = document.getElementById(`menu-${secId}`);
+                if (menuEl) {
+                    if (role === 'admin') menuEl.style.display = 'block';
+                    else if (role === 'cashier') {
+                        if (['dashboard', 'inventory', 'treasury', 'reports', 'settings', 'passwords', 'returns'].includes(secId)) menuEl.style.display = 'none';
+                    } else if (role === 'warehouse') {
+                        if (!['dashboard', 'inventory', 'branches', 'reservations'].includes(secId)) menuEl.style.display = 'none';
+                    }
+                }
+            });
         }
 
-        function checkAndNavigate(sectionId, isProtected) {
-            if(isProtected && state.currentRole !== 'admin') {
-                let pass = prompt("هذا القسم محمي بصلاحيات الإدارة، أدخل كلمة المرور:");
-                if(pass !== ROLE_PASSWORDS['admin'] && pass !== ROLE_PASSWORDS[state.currentRole]) {
-                    alert('كلمة المرور غير صحيحة!');
+        function checkAndNavigate(sectionId, requiresAdmin) {
+            if (requiresAdmin && state.currentRole !== 'admin' && sectionId !== 'inventory' && sectionId !== 'dashboard') {
+                if (!(state.currentRole === 'warehouse' && sectionId === 'inventory')) {
+                    alert('عذراً، هذه الصلاحية مخصصة لمدير النظام فقط!');
                     return;
                 }
             }
-            navigate(sectionId);
+            showSection(sectionId);
         }
 
-        function navigate(sectionId) {
+        function showSection(sectionId) {
             document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.menu-list li').forEach(el => el.classList.remove('active'));
             
-            let targetSec = document.getElementById(sectionId);
-            if(targetSec) targetSec.classList.add('active');
+            document.getElementById(sectionId).classList.add('active');
+            let menuLi = document.getElementById(`menu-${sectionId}`);
+            if (menuLi) menuLi.classList.add('active');
             
-            let menuLi = document.getElementById('menu-' + sectionId);
-            if(menuLi) {
-                menuLi.classList.add('active');
-                document.getElementById('page-title').innerText = menuLi.innerText.replace('🔒', '').trim();
+            let titles = {
+                dashboard: 'لوحة التحكم', sales: 'المبيعات وفاتورة جديدة', 'invoices-archive': 'أرشيف وفواتير المبيعات السابقة',
+                branches: 'الفروع والتحويلات', contractors: 'حسابات الصنايعية والمقاولين', reservations: 'حجوزات العربون والمخزون',
+                whatsapp: 'إشعارات الواتساب الآلية', returns: 'المرتجعات', inventory: 'المخازن والنواقص',
+                customers: 'حسابات العملاء', treasury: 'الخزنة والمصروفات', reports: 'التقارير والأرباح',
+                settings: 'التصدير المنفصل للإكسيل', passwords: 'تغيير كلمات السر'
+            };
+            document.getElementById('page-title').innerText = titles[sectionId] || '';
+        }
+
+        function initApp() {
+            renderInventory();
+            renderCustomers();
+            renderTreasury();
+            renderReturns();
+            renderContractors();
+            renderReservations();
+            renderTransfers();
+            renderInvoicesArchive();
+            renderAuditLog();
+            populateProductSelects();
+            updateDashboardStats();
+        }
+
+        function updateDashboardStats() {
+            let totalInvVal = state.products.reduce((sum, p) => sum + (p.stock * (p.cost || 0)), 0);
+            let totalDebt = state.customers.reduce((sum, c) => sum + (c.remaining || 0), 0);
+            let lowCount = state.products.filter(p => p.stock <= p.minStock).length;
+            let todaySales = state.treasury.filter(t => t.type === 'in').reduce((sum, t) => sum + t.amount, 0);
+
+            document.getElementById('dash-inv-val').innerText = totalInvVal + ' ج.م';
+            document.getElementById('dash-cust-debt').innerText = totalDebt + ' ج.م';
+            document.getElementById('dash-alerts-count').innerText = lowCount;
+            document.getElementById('dash-sales-val').innerText = todaySales + ' ج.م';
+
+            if(document.getElementById('rep-sales-net')) {
+                document.getElementById('rep-sales-net').innerText = todaySales + ' ج.م';
+                let totalExp = state.treasury.filter(t => t.type === 'out').reduce((sum, t) => sum + t.amount, 0);
+                document.getElementById('rep-expenses').innerText = totalExp + ' ج.م';
+                document.getElementById('rep-commissions').innerText = '0 ج.م';
+                document.getElementById('rep-profits').innerText = (todaySales - totalExp) + ' ج.م';
             }
         }
 
-        function exportCompleteERPReport() {
-            let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
-            xml += '<?mso-application progid="Excel.Sheet"?>\n';
-            xml += '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"\n';
-            xml += ' xmlns:o="urn:schemas-microsoft-com:office:office"\n';
-            xml += ' xmlns:x="urn:schemas-microsoft-com:office:excel"\n';
-            xml += ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"\n';
-            xml += ' xmlns:html="http://www.w3.org/TR/REC-html40">\n';
+        function renderInventory() {
+            let tbody = document.getElementById('inventory-table-body');
+            tbody.innerHTML = '';
+            state.products.forEach((p, index) => {
+                let isLow = p.stock <= p.minStock;
+                let statusBadge = isLow ? `<span style="color:var(--danger); font-weight:bold;"><i class="fa-solid fa-triangle-exclamation"></i> تحت حد الطلب</span>` : `<span style="color:var(--primary);">الرصيد آمن</span>`;
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${p.barcode}</td>
+                        <td>${p.name} - ${p.brand}</td>
+                        <td>${p.size}</td>
+                        <td><strong>${p.stock}</strong></td>
+                        <td><strong>${p.price || 0} ج.م</strong></td>
+                        <td>${p.minStock}</td>
+                        <td>${statusBadge}</td>
+                        <td>
+                            <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.8rem;" onclick="increaseStock(${index})"><i class="fa-solid fa-plus"></i> تزويد</button>
+                            <button class="btn btn-warning" style="padding: 4px 8px; font-size: 0.8rem; color:black;" onclick="changeProductPrice(${index})"><i class="fa-solid fa-tag"></i> السعر</button>
+                            <button class="btn btn-danger" style="padding: 4px 8px; font-size: 0.8rem;" onclick="deleteProduct(${index})"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+            });
+            localStorage.setItem('erp_products', JSON.stringify(state.products));
+            updateDashboardStats();
+            populateProductSelects();
+        }
 
-            function createWorksheetXML(sheetName, headers, rowsData) {
-                let sheetXML = `<Worksheet ss:Name="${sheetName}">\n<Table>\n`;
-                sheetXML += '<Row>\n';
-                headers.forEach(h => {
-                    sheetXML += `<Cell><Data ss:Type="String">${h}</Data></Cell>\n`;
-                });
-                sheetXML += '</Row>\n';
+        function increaseStock(index) {
+            let addQty = prompt("أدخل الكمية المراد إضافتها للمخزن:", "10");
+            if (addQty !== null && !isNaN(addQty) && Number(addQty) > 0) {
+                state.products[index].stock += Number(addQty);
+                logAction(`تزويد مخزون للصنف: ${state.products[index].name} بمقدار ${addQty}`);
+                renderInventory();
+                alert("تم تزويد الكمية بنجاح!");
+            }
+        }
 
-                rowsData.forEach(row => {
-                    sheetXML += '<Row>\n';
-                    row.forEach(cell => {
-                        let type = typeof cell === 'number' ? 'Number' : 'String';
-                        sheetXML += `<Cell><Data ss:Type="${type}">${cell !== null && cell !== undefined ? cell : ''}</Data></Cell>\n`;
+        function changeProductPrice(index) {
+            let currentPrice = state.products[index].price || 0;
+            let newPrice = prompt(`أدخل سعر البيع الجديد للصنف (${state.products[index].name}):`, currentPrice);
+            if (newPrice !== null && !isNaN(newPrice) && Number(newPrice) >= 0) {
+                state.products[index].price = Number(newPrice);
+                renderInventory();
+                alert("تم تحديث السعر بنجاح!");
+            }
+        }
+
+        function deleteProduct(index) {
+            if (confirm('هل أنت متأكد من حذف الصنف نهائياً؟')) {
+                state.products.splice(index, 1);
+                renderInventory();
+            }
+        }
+
+        function saveProduct() {
+            let name = document.getElementById('p-name').value.trim();
+            let brand = document.getElementById('p-brand').value.trim();
+            let size = document.getElementById('p-size').value.trim();
+            let barcode = document.getElementById('p-barcode').value.trim();
+            let stock = Number(document.getElementById('p-stock').value);
+            let minStock = Number(document.getElementById('p-min').value);
+            let cost = Number(document.getElementById('p-cost-base').value);
+            let price = Number(document.getElementById('p-price-base').value);
+
+            if (!name || !barcode) { alert('أدخل اسم الصنف والباركود'); return; }
+            state.products.push({ barcode, name, brand, size, stock, minStock, cost, price });
+            localStorage.setItem('erp_products', JSON.stringify(state.products));
+            logAction(`إضافة صنف جديد: ${name}`);
+            renderInventory();
+            alert('تم حفظ الصنف بنجاح');
+        }
+
+        function populateProductSelects() {
+            ['sales-product-select', 'tr-product-select', 'res-prod-select', 'ret-product-select'].forEach(id => {
+                let sel = document.getElementById(id);
+                if (sel) {
+                    sel.innerHTML = '';
+                    state.products.forEach(p => {
+                        let opt = document.createElement('option');
+                        opt.value = p.barcode;
+                        opt.innerText = `${p.name} (${p.size}) - متاح: ${p.stock}`;
+                        sel.appendChild(opt);
                     });
-                    sheetXML += '</Row>\n';
+                }
+            });
+            let custSel = document.getElementById('ret-cust-select');
+            if (custSel) {
+                custSel.innerHTML = '';
+                state.customers.forEach(c => {
+                    let opt = document.createElement('option');
+                    opt.value = c.name;
+                    opt.innerText = c.name;
+                    custSel.appendChild(opt);
                 });
-
-                sheetXML += '</Table>\n</Worksheet>\n';
-                return sheetXML;
             }
-
-            // 1. شيت المخازن والأصناف
-            let prodHeaders = ["الباركود", "اسم الصنف", "الشركة المصنعة", "المقاس", "الرصيد المتاح", "حد الطلب", "التكلفة", "سعر البيع"];
-            let prodRows = state.products.map(p => [p.barcode, p.name, p.brand, p.size, p.stock, p.minStock, p.cost, p.price]);
-            xml += createWorksheetXML("المخازن والأصناف", prodHeaders, prodRows);
-
-            // 2. شيت حسابات العملاء
-            let custHeaders = ["اسم العميل", "الهاتف", "العنوان", "المدفوع", "المتبقي (دين)"];
-            let custRows = state.customers.map(c => [c.name, c.phone || '', c.address || '', c.paid, c.remaining]);
-            xml += createWorksheetXML("حسابات العملاء", custHeaders, custRows);
-
-            // 3. شيت الخزنة والمصروفات
-            let treasHeaders = ["نوع الحركة", "البند", "المبلغ", "البيان", "التوقيت"];
-            let treasRows = state.treasury.map(t => [t.type === 'in' ? 'قبض' : 'صرف', t.category, t.amount, t.desc, t.time]);
-            xml += createWorksheetXML("الخزنة والمصروفات", treasHeaders, treasRows);
-
-            // 4. شيت التحويلات بين الفروع
-            let transHeaders = ["رقم الحركة", "الصنف", "الكمية", "من فرع", "إلى فرع", "التوقيت"];
-            let transRows = state.transfers.map(t => [t.id, t.prod, t.qty, t.from, t.to, t.time]);
-            xml += createWorksheetXML("التحويلات بين الفروع", transHeaders, transRows);
-
-            // 5. شيت المرتجعات
-            let retHeaders = ["التاريخ", "العميل", "نوع العملية", "الصنف", "الكمية", "القيمة المالية", "السبب"];
-            let retRows = state.returns.map(r => [r.date, r.customer, r.type, r.product, r.qty, r.total, r.reason]);
-            xml += createWorksheetXML("المرتجعات", retHeaders, retRows);
-
-            // 6. شيت الحجوزات
-            let resHeaders = ["العميل", "الصنف المحجوز", "الكمية", "العربون المدفوع", "التاريخ", "الحالة"];
-            let resRows = state.reservations.map(r => [r.cust, r.prod, r.qty, r.deposit, r.time, r.status]);
-            xml += createWorksheetXML("الحجوزات", resHeaders, resRows);
-
-            // 7. شيت الصنايعية
-            let contHeaders = ["اسم الصنايعي", "الخدمة المنفذة", "الكمية", "المبلغ المستحق", "الحالة"];
-            let contRows = state.contractors.map(c => [c.name, c.service, c.qty, c.total, c.status]);
-            xml += createWorksheetXML("حسابات الصنايعية", contHeaders, contRows);
-
-            xml += '</Workbook>';
-
-            let blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
-            let a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = `Erp_Fouad_Complete_${new Date().toISOString().slice(0,10)}.xls`;
-            a.click();
-            logAction("تحميل تقرير إكسيل الشامل (شيتات مستقلة لكل قسم)");
-        }
-
-        function executeBranchTransfer() {
-            const barcode = document.getElementById('tr-product-select').value;
-            const from = document.getElementById('tr-from').value.trim();
-            const to = document.getElementById('tr-to').value.trim();
-            const qty = parseFloat(document.getElementById('tr-qty').value) || 0;
-
-            if(!from || !to) return alert('يرجى كتابة اسم الفرع المحول منه وإليه!');
-            if(from === to) return alert('لا يمكن التحويل لنفس الفرع!');
-            let prod = state.products.find(p => p.barcode === barcode);
-            if(!prod) return alert('اختر صنف صحيح');
-            if(prod.stock < qty) return alert('الكمية غير متوفرة في المخزن!');
-
-            prod.stock -= qty;
-            state.transfers.unshift({ id: Math.floor(Math.random()*1000), prod: prod.name, qty, from, to, time: new Date().toLocaleString() });
-            logAction(`تحويل بضاعة (${qty} متر) من ${from} إلى ${to} للصنف ${prod.name}`);
-            saveState();
-            alert('تم تنفيذ التحويل بين الفروع بنجاح!');
-        }
-
-        function addContractorDues() {
-            const name = document.getElementById('contr-name').value;
-            const service = document.getElementById('contr-service').value;
-            const qty = parseFloat(document.getElementById('contr-qty').value) || 0;
-            const rate = parseFloat(document.getElementById('contr-rate').value) || 0;
-
-            if(!name) return alert('أدخل اسم الصنايعي');
-            let total = qty * rate;
-
-            state.contractors.unshift({ name, service, qty, total, status: 'مستحق الصرف' });
-            logAction(`تسجيل استحقاق صنايعي [${name}] بقيمة ${total} ج.م`);
-            saveState();
-            alert('تم تسجيل الاستحقاق بنجاح!');
-        }
-
-        function createReservation() {
-            const cust = document.getElementById('res-cust').value;
-            const barcode = document.getElementById('res-prod-select').value;
-            const qty = parseFloat(document.getElementById('res-qty').value) || 0;
-            const deposit = parseFloat(document.getElementById('res-deposit').value) || 0;
-
-            if(!cust) return alert('أدخل اسم العميل');
-            let prod = state.products.find(p => p.barcode === barcode);
-            if(!prod) return alert('اختر صنف صحيح');
-            if(prod.stock < qty) return alert('الكمية غير متوفرة بالحجز!');
-
-            prod.stock -= qty;
-            state.reservations.unshift({ cust, prod: prod.name, qty, deposit, time: new Date().toLocaleDateString(), status: 'محجوز بالعربون' });
-            state.treasury.push({ type: 'in', category: 'أخرى', amount: deposit, desc: `عربون حجز بضاعة للعميل: ${cust}`, time: new Date().toLocaleString() });
-            logAction(`حجز كمية ${qty} متر للصنف ${prod.name} للعميل ${cust}`);
-            saveState();
-            alert('تم حجز البضاعة وتسجيل العربون بنجاح!');
         }
 
         function filterSalesProducts() {
-            const q = document.getElementById('sales-search-box').value.toLowerCase();
-            const filtered = state.products.filter(p => p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q));
-            let selectElem = document.getElementById('sales-product-select');
-            selectElem.innerHTML = filtered.map(p => `<option value="${p.barcode}">${p.name} (${p.size}) - المتاح: ${p.stock}</option>`).join('');
+            let q = document.getElementById('sales-search-box').value.toLowerCase();
+            let sel = document.getElementById('sales-product-select');
+            sel.innerHTML = '';
+            state.products.filter(p => p.name.toLowerCase().includes(q) || p.barcode.includes(q)).forEach(p => {
+                let opt = document.createElement('option');
+                opt.value = p.barcode;
+                opt.innerText = `${p.name} (${p.size}) - متاح: ${p.stock}`;
+                sel.appendChild(opt);
+            });
             onSalesProductChange();
         }
 
         function onSalesProductChange() {
-            const barcode = document.getElementById('sales-product-select').value;
-            let prod = state.products.find(p => p.barcode === barcode);
-            if(prod) {
-                document.getElementById('sales-custom-price').value = prod.price;
-            } else {
-                document.getElementById('sales-custom-price').value = '';
-            }
+            let barcode = document.getElementById('sales-product-select').value;
+            let product = state.products.find(p => p.barcode === barcode);
+            if (product) document.getElementById('sales-custom-price').value = product.price;
         }
 
         function addInvoiceItem() {
-            const barcode = document.getElementById('sales-product-select').value;
-            const grade = document.getElementById('sales-grade').value.trim() || 'الأول';
-            const meter = parseFloat(document.getElementById('sales-qty-meter').value) || 0;
-            const tile = parseFloat(document.getElementById('sales-qty-tile').value) || 0;
-            const carton = parseFloat(document.getElementById('sales-qty-carton').value) || 0;
-            let customPrice = parseFloat(document.getElementById('sales-custom-price').value);
-            
-            let prod = state.products.find(p => p.barcode === barcode);
-            if(!prod) return alert('اختر صنف صحيح');
-            
-            if(meter === 0 && carton === 0 && tile === 0) return alert('يرجى تحديد كمية واحدة على الأقل!');
-            
-            if(isNaN(customPrice)) customPrice = prod.price;
-            let calcQtyPrice = (meter > 0 ? meter : (carton * 1.5)) * customPrice;
+            let barcode = document.getElementById('sales-product-select').value;
+            let product = state.products.find(p => p.barcode === barcode);
+            if (!product) { alert('اختر صنفاً'); return; }
 
-            state.cart.push({ 
-                barcode, 
-                name: prod.name, 
-                grade, 
-                meter, 
-                tile, 
-                carton, 
-                price: customPrice, 
-                total: calcQtyPrice 
-            });
+            let grade = document.getElementById('sales-grade').value || 'الفرز الأول';
+            let meter = Number(document.getElementById('sales-qty-meter').value) || 0;
+            let tile = Number(document.getElementById('sales-qty-tile').value) || 0;
+            let carton = Number(document.getElementById('sales-qty-carton').value) || 0;
+            let price = Number(document.getElementById('sales-custom-price').value) || product.price;
 
-            renderCart();
-        }
+            let itemTotal = (meter * price) + (carton * price * 1.5);
+            if(itemTotal === 0) itemTotal = price; 
 
-        function removeCartItem(index) {
-            state.cart.splice(index, 1);
+            state.currentCart.push({ barcode, name: product.name, grade, meter, tile, carton, price, total: itemTotal });
             renderCart();
         }
 
         function renderCart() {
             let tbody = document.getElementById('cart-table-body');
             tbody.innerHTML = '';
-            let total = 0;
-            state.cart.forEach((item, index) => {
-                total += item.total;
+            let sum = 0;
+            state.currentCart.forEach((item, index) => {
+                sum += item.total;
                 tbody.innerHTML += `
                     <tr>
-                        <td>${item.name}</td>
-                        <td>${item.grade}</td>
-                        <td>${item.meter}</td>
-                        <td>${item.tile}</td>
-                        <td>${item.carton}</td>
-                        <td>${item.price} ج.م</td>
-                        <td>${item.total} ج.م</td>
-                        <td><button class="btn btn-danger" style="padding:4px 8px; font-size:0.8rem;" onclick="removeCartItem(${index})"><i class="fa-solid fa-trash"></i> حذف</button></td>
+                        <td>${item.name}</td><td>${item.grade}</td><td>${item.meter}</td><td>${item.tile}</td><td>${item.carton}</td><td>${item.price}</td><td>${item.total}</td>
+                        <td><button class="btn btn-danger" style="padding: 3px 8px; font-size: 0.8rem;" onclick="state.currentCart.splice(${index},1); renderCart();">حذف</button></td>
                     </tr>`;
             });
-            document.getElementById('sales-total').innerText = total;
+            document.getElementById('sales-total').innerText = sum;
             updateSalesTotal();
         }
 
         function updateSalesTotal() {
-            let total = parseFloat(document.getElementById('sales-total').innerText) || 0;
-            let discount = parseFloat(document.getElementById('sales-discount').value) || 0;
-            document.getElementById('sales-net').innerText = (total - discount);
+            let total = Number(document.getElementById('sales-total').innerText) || 0;
+            let discount = Number(document.getElementById('sales-discount').value) || 0;
+            let net = total - discount;
+            document.getElementById('sales-net').innerText = net > 0 ? net : 0;
         }
 
         function submitInvoice() {
-            if(state.cart.length === 0) return alert('السلة فارغة');
-            const branchName = document.getElementById('sales-branch-manual').value.trim() || 'الفرع الرئيسي';
-            const custName = document.getElementById('sales-cust-name-manual').value.trim() || 'عميل نقدي';
-            const repName = document.getElementById('sales-rep-manual').value.trim() || 'بدون مندوب';
-            const payType = document.getElementById('sales-pay-type').value;
-            const net = parseFloat(document.getElementById('sales-net').innerText);
-
-            state.cart.forEach(i => {
-                let p = state.products.find(prod => prod.barcode === i.barcode);
-                if(p) p.stock -= (i.meter > 0 ? i.meter : 1);
-            });
-
-            if(payType === 'كاش') {
-                state.treasury.push({ type: 'in', category: 'أخرى', amount: net, desc: `مبيعات للعميل: ${custName}`, time: new Date().toLocaleString() });
-            }
-
-            let commissionVal = net * 0.05;
-            state.commissions.push({ rep: repName, amount: net, commission: commissionVal, time: new Date().toLocaleDateString() });
-            logAction(`إصدار فاتورة بيع لفرع ${branchName} والمندوب ${repName} بقيمة ${net} ج.م`);
-
-            document.getElementById('print-branch').innerText = branchName;
-            document.getElementById('print-date').innerText = new Date().toLocaleString('ar-EG');
-            document.getElementById('print-user').innerText = state.currentUser || 'مدير';
-            document.getElementById('print-rep').innerText = repName;
-            document.getElementById('print-customer').innerText = custName;
-            document.getElementById('print-phone').innerText = document.getElementById('sales-cust-phone').value || '-';
+            if (state.currentCart.length === 0) { alert('السلة فارغة'); return; }
             
+            let branch = document.getElementById('sales-branch-manual').value || 'المعرض الرئيسي';
+            let customer = document.getElementById('sales-cust-name-manual').value || 'عميل نقدي';
+            let rep = document.getElementById('sales-rep-manual').value || state.currentUser;
+            let payType = document.getElementById('sales-pay-type').value;
+            
+            let total = Number(document.getElementById('sales-total').innerText);
+            let discount = Number(document.getElementById('sales-discount').value) || 0;
+            let net = Number(document.getElementById('sales-net').innerText);
+            let paid = payType === 'كاش' ? net : 0;
+            let remain = net - paid;
+
+            let now = new Date();
+            let dateStr = now.toLocaleDateString('en-GB'); 
+            let timeStr = now.toLocaleTimeString('en-GB'); 
+            let invoiceNo = Math.floor(Math.random() * 90000) + 10000; 
+
+            let newInvoiceObj = {
+                invoiceNo,
+                dateTime: `${dateStr} ${timeStr}`,
+                customer,
+                branch,
+                rep,
+                total,
+                discount,
+                net,
+                paid,
+                remain,
+                payType,
+                items: state.currentCart.map(i => `${i.name} (${i.meter}م)`).join(' - ') // تم تعديلها لتوافق تنسيق الإكسيل المسطح
+            };
+            state.invoicesArchive.unshift(newInvoiceObj);
+            localStorage.setItem('erp_invoicesArchive', JSON.stringify(state.invoicesArchive));
+            renderInvoicesArchive();
+
+            document.getElementById('print-top-datetime').innerText = timeStr + " " + dateStr;
+            document.getElementById('print-inv-no').innerText = invoiceNo;
+            document.getElementById('print-date').innerText = dateStr;
+            document.getElementById('print-user').innerText = state.currentUser;
+            document.getElementById('print-customer').innerText = customer;
+            document.getElementById('print-branch').innerText = branch;
+            document.getElementById('print-rep').innerText = rep;
+            document.getElementById('print-notes').innerText = `طريقة الدفع: ${payType}`;
+
             let printTbody = document.getElementById('print-table-body');
             printTbody.innerHTML = '';
-            state.cart.forEach(item => {
-                printTbody.innerHTML += `<tr><td>${item.name}</td><td>${item.grade}</td><td>${item.meter}</td><td>${item.tile}</td><td>${item.carton}</td><td>${item.price} ج.م</td><td>${item.total} ج.م</td></tr>`;
+            state.currentCart.forEach(item => {
+                printTbody.innerHTML += `
+                    <tr>
+                        <td>${item.total.toFixed(2)}</td>
+                        <td>${item.price.toFixed(2)}</td>
+                        <td>${item.meter.toFixed(2)}</td>
+                        <td>${item.tile.toFixed(2)}</td>
+                        <td>${item.carton.toFixed(2)}</td>
+                        <td>${item.name} ${item.grade}</td>
+                        <td>${item.barcode}</td>
+                        <td>${branch}</td>
+                    </tr>`;
             });
-            document.getElementById('print-total-net').innerText = net;
+
+            document.getElementById('print-count').innerText = state.currentCart.length;
+            document.getElementById('print-sum-total').innerText = total.toFixed(2);
+            document.getElementById('print-discount-val').innerText = discount.toFixed(2) + "-";
+            document.getElementById('print-net-total').innerText = net.toFixed(2);
+            document.getElementById('print-paid').innerText = paid.toFixed(2);
+            document.getElementById('print-remain').innerText = remain.toFixed(2);
+            document.getElementById('print-tafqeet').innerText = arabicTafqeet(net) + " جنيهاً فقط لا غير.";
+
+            state.treasury.push({ type: 'in', category: 'مبيعات', amount: Number(paid), desc: `فاتورة بيع رقم ${invoiceNo} للعميل: ${customer}`, time: new Date().toLocaleString('ar-EG') });
+            localStorage.setItem('erp_treasury', JSON.stringify(state.treasury));
+
+            logAction(`حفظ وطباعة فاتورة بيع رقم ${invoiceNo} بقيمة ${net} ج.م`);
+            window.print();
+            
+            state.currentCart = [];
+            renderCart();
+            updateDashboardStats();
+            alert('تم حفظ الفاتورة في الأرشيف وطباعتها بنجاح!');
+        }
+
+        function renderInvoicesArchive() {
+            let tbody = document.getElementById('archive-invoices-tbody');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            state.invoicesArchive.forEach((inv, index) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>#${inv.invoiceNo}</strong></td>
+                        <td>${inv.dateTime}</td>
+                        <td>${inv.customer}</td>
+                        <td>${inv.branch}</td>
+                        <td>${inv.rep}</td>
+                        <td>${inv.total}</td>
+                        <td style="color:var(--primary); font-weight:bold;">${inv.net}</td>
+                        <td>
+                            <button class="btn btn-secondary" style="padding: 3px 8px; font-size: 0.8rem;" onclick="reprintArchiveInvoice(${index})"><i class="fa-solid fa-print"></i> إعادة طباعة</button>
+                            <button class="btn btn-danger" style="padding: 3px 8px; font-size: 0.8rem;" onclick="deleteArchiveInvoice(${index})"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+            });
+            localStorage.setItem('erp_invoicesArchive', JSON.stringify(state.invoicesArchive));
+        }
+
+        function reprintArchiveInvoice(index) {
+            let inv = state.invoicesArchive[index];
+            document.getElementById('print-top-datetime').innerText = inv.dateTime;
+            document.getElementById('print-inv-no').innerText = inv.invoiceNo;
+            document.getElementById('print-date').innerText = inv.dateTime.split(' ')[0];
+            document.getElementById('print-user').innerText = state.currentUser;
+            document.getElementById('print-customer').innerText = inv.customer;
+            document.getElementById('print-branch').innerText = inv.branch;
+            document.getElementById('print-rep').innerText = inv.rep;
+            document.getElementById('print-notes').innerText = `طريقة الدفع: ${inv.payType}`;
+
+            let printTbody = document.getElementById('print-table-body');
+            printTbody.innerHTML = '';
+            
+            // محاكاة عناصر الفاتورة للطباعة في حال كانت مخزنة كنص أو مصفوفة
+            let itemsToPrint = Array.isArray(inv.items) ? inv.items : [{total: inv.net, price: inv.net, meter: 1, tile:0, carton:0, name: inv.items, grade:'', barcode:''}];
+            
+            itemsToPrint.forEach(item => {
+                printTbody.innerHTML += `
+                    <tr>
+                        <td>${(item.total || inv.net).toFixed(2)}</td>
+                        <td>${(item.price || inv.net).toFixed(2)}</td>
+                        <td>${(item.meter || 1).toFixed(2)}</td>
+                        <td>${(item.tile || 0).toFixed(2)}</td>
+                        <td>${(item.carton || 0).toFixed(2)}</td>
+                        <td>${item.name || inv.items}</td>
+                        <td>${item.barcode || '-'}</td>
+                        <td>${inv.branch}</td>
+                    </tr>`;
+            });
+
+            document.getElementById('print-count').innerText = itemsToPrint.length;
+            document.getElementById('print-sum-total').innerText = inv.total.toFixed(2);
+            document.getElementById('print-discount-val').innerText = inv.discount.toFixed(2) + "-";
+            document.getElementById('print-net-total').innerText = inv.net.toFixed(2);
+            document.getElementById('print-paid').innerText = inv.paid.toFixed(2);
+            document.getElementById('print-remain').innerText = inv.remain.toFixed(2);
+            document.getElementById('print-tafqeet').innerText = arabicTafqeet(inv.net) + " جنيهاً فقط لا غير.";
 
             window.print();
-
-            state.cart = [];
-            renderCart();
-            saveState();
         }
 
-        function processReturn() {
-            const custName = document.getElementById('ret-cust-select').value;
-            const barcode = document.getElementById('ret-product-select').value;
-            const qty = parseFloat(document.getElementById('ret-qty').value) || 0;
-            const price = parseFloat(document.getElementById('ret-price').value) || 0;
-            const retType = document.getElementById('ret-type').value;
-
-            let prod = state.products.find(p => p.barcode === barcode);
-            if(!prod) return alert('الصنف غير موجود');
-            prod.stock += qty;
-
-            state.returns.unshift({ date: new Date().toLocaleString(), customer: custName, type: retType, product: prod.name, qty, total: qty*price, reason: 'مرتجع' });
-            saveState();
-            alert('تم اعتماد المرتجع وإرجاع الكمية للمخزن!');
+        function deleteArchiveInvoice(index) {
+            if (confirm('هل أنت متأكد من حذف هذه الفاتورة من الأرشيف؟')) {
+                state.invoicesArchive.splice(index, 1);
+                renderInvoicesArchive();
+            }
         }
 
-        function saveProduct() {
-            const name = document.getElementById('p-name').value;
-            const barcode = document.getElementById('p-barcode').value || Math.floor(Math.random()*10000).toString();
-            if(!name) return alert('أدخل اسم الصنف');
-            state.products.push({
-                barcode, name, brand: document.getElementById('p-brand').value, size: document.getElementById('p-size').value,
-                stock: parseFloat(document.getElementById('p-stock').value) || 0,
-                minStock: parseFloat(document.getElementById('p-min').value) || 10,
-                cost: parseFloat(document.getElementById('p-cost-base').value) || 0,
-                price: parseFloat(document.getElementById('p-price-base').value) || 0
-            });
-            saveState();
-            alert('تم حفظ الصنف بنجاح');
+        function arabicTafqeet(number) {
+            const ones = ["", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"];
+            const tens = ["", "عشرة", "عشرون", "ثلاثون", "أربعون", "خمسون", "ستون", "سبعون", "ثمانون", "تسعون"];
+            const hundreds = ["", "مائة", "مائتان", "ثلاثمائة", "أربعمائة", "خمسمائة", "ستمائة", "سبعمائة", "ثمانمائة", "تسعمائة"];
+            if (number === 0) return "صفر";
+            let numStr = Math.floor(number).toString();
+            let result = "";
+            if (numStr.length > 3) {
+                let thousands = parseInt(numStr.substring(0, numStr.length - 3));
+                if (thousands === 1) result += "ألف و ";
+                else if (thousands === 2) result += "ألفان و ";
+                else result += ones[thousands] + " آلاف و ";
+                numStr = numStr.substring(numStr.length - 3);
+            }
+            let num = parseInt(numStr);
+            let h = Math.floor(num / 100);
+            let t = Math.floor((num % 100) / 10);
+            let o = num % 10;
+            if (h > 0) result += hundreds[h] + " و ";
+            if (o > 0 && t !== 1) result += ones[o] + " و ";
+            if (t === 1 && o === 0) result += "عشرة";
+            else if (t === 1 && o > 0) result += (o === 1 ? "أحد" : "اثنا") + " عشر";
+            else if (t > 1) result += tens[t];
+            return result.replace(/و\s*$/, "").trim();
         }
 
         function saveCustomer() {
-            const name = document.getElementById('c-name').value.trim();
-            const phone = document.getElementById('c-phone').value.trim();
-            const address = document.getElementById('c-address').value.trim();
-            const paid = parseFloat(document.getElementById('c-paid').value) || 0;
-            const remaining = parseFloat(document.getElementById('c-remaining').value) || 0;
+            let name = document.getElementById('c-name').value.trim();
+            let phone = document.getElementById('c-phone').value.trim();
+            let address = document.getElementById('c-address').value.trim();
+            let paid = Number(document.getElementById('c-paid').value) || 0;
+            let remaining = Number(document.getElementById('c-remaining').value) || 0;
 
-            if(!name) { alert('يرجى إدخال اسم العميل'); return; }
-
+            if(!name) { alert('أدخل اسم العميل'); return; }
             state.customers.push({ name, phone, address, paid, remaining });
-            document.getElementById('c-name').value = '';
-            document.getElementById('c-phone').value = '';
-            document.getElementById('c-address').value = '';
-            logAction(`إضافة عميل جديد: ${name}`);
-            saveState();
-            alert('تم إضافة العميل بنجاح!');
+            localStorage.setItem('erp_customers', JSON.stringify(state.customers));
+            renderCustomers();
+            alert('تم حفظ العميل');
+        }
+
+        function renderCustomers() {
+            let tbody = document.getElementById('customers-table-body');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            state.customers.forEach((c, index) => {
+                tbody.innerHTML += `
+                    <tr><td>${c.name}</td><td>${c.phone}</td><td>${c.address}</td><td>${c.paid}</td><td>${c.remaining}</td>
+                    <td><button class="btn btn-danger" style="padding: 3px 8px; font-size: 0.8rem;" onclick="state.customers.splice(${index},1); renderCustomers();">حذف</button></td></tr>`;
+            });
+            localStorage.setItem('erp_customers', JSON.stringify(state.customers));
+            updateDashboardStats();
         }
 
         function saveTreasury() {
-            const type = document.getElementById('t-type').value;
-            const category = document.getElementById('t-category').value;
-            const amount = parseFloat(document.getElementById('t-amount').value) || 0;
-            const desc = document.getElementById('t-desc').value;
-            if(amount <= 0) return alert('أدخل مبلغ صحيح');
-            state.treasury.push({ type, category, amount, desc, time: new Date().toLocaleString() });
-            saveState();
-            alert('تم ترحيل الحركة المالية بنجاح');
+            let type = document.getElementById('t-type').value;
+            let category = document.getElementById('t-category').value;
+            let amount = Number(document.getElementById('t-amount').value);
+            let desc = document.getElementById('t-desc').value.trim();
+            if(!amount) { alert('أدخل المبلغ'); return; }
+            state.treasury.push({ type, category, amount, desc, time: new Date().toLocaleString('ar-EG') });
+            localStorage.setItem('erp_treasury', JSON.stringify(state.treasury));
+            renderTreasury();
+            updateDashboardStats();
+            alert('تم ترحيل الحركة');
         }
 
-        function renderAll() {
-            const selectHtml = state.products.map(p => `<option value="${p.barcode}">${p.name} (${p.size}) - المخزون: ${p.stock}</option>`).join('');
-            if(document.getElementById('sales-product-select')) {
-                document.getElementById('sales-product-select').innerHTML = selectHtml;
-                onSalesProductChange();
-            }
-            if(document.getElementById('tr-product-select')) document.getElementById('tr-product-select').innerHTML = selectHtml;
-            if(document.getElementById('res-prod-select')) document.getElementById('res-prod-select').innerHTML = selectHtml;
-            if(document.getElementById('ret-product-select')) document.getElementById('ret-product-select').innerHTML = selectHtml;
-
-            const custHtml = state.customers.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
-            if(document.getElementById('ret-cust-select')) document.getElementById('ret-cust-select').innerHTML = custHtml;
-
-            if(document.getElementById('customers-table-body')) {
-                document.getElementById('customers-table-body').innerHTML = state.customers.map(c => `<tr><td><b>${c.name}</b></td><td>${c.phone || '-'}</td><td>${c.address || '-'}</td><td>${c.paid} ج.م</td><td style="color:var(--danger);">${c.remaining} ج.م</td></tr>`).join('');
-            }
-
-            if(document.getElementById('transfers-table-body')) {
-                document.getElementById('transfers-table-body').innerHTML = state.transfers.map(t => `<tr><td>${t.id}</td><td>${t.prod}</td><td><b>${t.qty} م</b></td><td>${t.from}</td><td>${t.to}</td><td>${t.time}</td></tr>`).join('');
-            }
-            if(document.getElementById('contractors-table-body')) {
-                document.getElementById('contractors-table-body').innerHTML = state.contractors.map(c => `<tr><td><b>${c.name}</b></td><td>${c.service}</td><td>${c.qty}</td><td style="color:var(--danger)">${c.total} ج.م</td><td>${c.status}</td><td><button class="btn btn-primary" style="padding:4px 8px;">صرف</button></td></tr>`).join('');
-            }
-            if(document.getElementById('reservations-table-body')) {
-                document.getElementById('reservations-table-body').innerHTML = state.reservations.map(r => `<tr><td><b>${r.cust}</b></td><td>${r.prod}</td><td>${r.qty} م</td><td>${r.deposit} ج.م</td><td>${r.time}</td><td><span style="background:#f39c12; color:white; padding:3px 8px; border-radius:4px;">${r.status}</span></td></tr>`).join('');
-            }
-
-            const waPhone = document.getElementById('wa-phone');
-            const waName = document.getElementById('wa-name');
-            const waType = document.getElementById('wa-type');
-            const waDetails = document.getElementById('wa-details');
-            const waBtn = document.getElementById('wa-send-btn');
-            if(waBtn && waPhone && waType) {
-                let msg = `مرحباً بك يا ${waName.value || 'عميلنا العزيز'},\n`;
-                if(waType.value === 'invoice') msg += `شكراً لتعاملك معنا في معرض الفؤاد للسراميك. تم إصدار فاتورة المشتريات الخاصة بك بنجاح.`;
-                else if(waType.value === 'delivery') msg += `نحيطكم علماً بأن بضائع السيراميك الخاصة بكم جاهزة للشحن والتسليم للموقع قريباً.`;
-                else msg += `نذكركم بوجود مبلغ متبقي (${waDetails.value || '0 جنيه'}) لحسابكم لدى المعرض.`;
-                waBtn.href = `https://wa.me/${waPhone.value}?text=${encodeURIComponent(msg)}`;
-            }
-
-            let lowStockCount = 0;
-            if(document.getElementById('inventory-table-body')) {
-                document.getElementById('inventory-table-body').innerHTML = state.products.map(p => {
-                    let isLow = p.stock <= p.minStock;
-                    if(isLow) lowStockCount++;
-                    return `<tr><td><code>${p.barcode}</code></td><td><b>${p.name}</b> (${p.brand})</td><td>${p.size}</td><td><b>${p.stock}</b></td><td>${p.minStock}</td><td>${isLow ? '<span style="background:#ff7675; color:white; padding:4px 8px; border-radius:4px;">تنبيه: قرب النفاد!</span>' : '<span style="color:var(--primary);">متوفر</span>'}</td></tr>`;
-                }).join('');
-            }
-            if(document.getElementById('dash-alerts-count')) document.getElementById('dash-alerts-count').innerText = lowStockCount;
-
-            let totalSalesSum = 0;
-            if(document.getElementById('treasury-table-body')) {
-                document.getElementById('treasury-table-body').innerHTML = state.treasury.map(t => {
-                    if(t.type === 'in' && t.desc.includes('مبيعات')) totalSalesSum += t.amount;
-                    return `<tr><td><b>${t.type==='in'?'قبض +':'صرف -'}</b></td><td>${t.category}</td><td>${t.amount} ج.م</td><td>${t.desc}</td><td>${t.time}</td></tr>`;
-                }).join('');
-            }
-            if(document.getElementById('dash-sales-val')) document.getElementById('dash-sales-val').innerText = totalSalesSum + ' ج.م';
-            if(document.getElementById('dash-inv-val')) document.getElementById('dash-inv-val').innerText = state.products.reduce((a,c)=>a+(c.stock*c.cost),0) + ' ج.م';
-            
-            let totalCustDebt = state.customers.reduce((a,c) => a + (c.remaining || 0), 0);
-            if(document.getElementById('dash-cust-debt')) document.getElementById('dash-cust-debt').innerText = totalCustDebt + ' ج.م';
-
-            if(document.getElementById('audit-log-table')) {
-                document.getElementById('audit-log-table').innerHTML = state.auditLog.slice(0, 10).map(l => `<tr><td>${l.user}</td><td>${l.text}</td><td><small>${l.time}</small></td></tr>`).join('');
-            }
+        function renderTreasury() {
+            let tbody = document.getElementById('treasury-table-body');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            state.treasury.forEach((t, index) => {
+                tbody.innerHTML += `
+                    <tr><td>${t.type === 'in' ? 'إيراد' : 'صرف'}</td><td>${t.category}</td><td>${t.amount}</td><td>${t.desc}</td><td>${t.time}</td>
+                    <td><button class="btn btn-danger" style="padding: 3px 8px; font-size: 0.8rem;" onclick="state.treasury.splice(${index},1); renderTreasury();">حذف</button></td></tr>`;
+            });
+            localStorage.setItem('erp_treasury', JSON.stringify(state.treasury));
+            updateDashboardStats();
         }
 
-        renderAll();
+        function executeBranchTransfer() {
+            let barcode = document.getElementById('tr-product-select').value;
+            let from = document.getElementById('tr-from').value;
+            let to = document.getElementById('tr-to').value;
+            let qty = document.getElementById('tr-qty').value;
+            let product = state.products.find(p => p.barcode === barcode);
+            if(!product) return;
+            state.transfers.push({ id: Date.now().toString().slice(-5), name: product.name, qty, from, to, time: new Date().toLocaleString('ar-EG') });
+            localStorage.setItem('erp_transfers', JSON.stringify(state.transfers));
+            renderTransfers();
+            alert('تم تنفيذ التحويل');
+        }
+
+        function renderTransfers() {
+            let tbody = document.getElementById('transfers-table-body');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            state.transfers.forEach((tr, index) => {
+                tbody.innerHTML += `
+                    <tr><td>${tr.id}</td><td>${tr.name}</td><td>${tr.qty}</td><td>${tr.from}</td><td>${tr.to}</td><td>${tr.time}</td>
+                    <td><button class="btn btn-danger" style="padding: 3px 8px; font-size: 0.8rem;" onclick="state.transfers.splice(${index},1); renderTransfers();">حذف</button></td></tr>`;
+            });
+            localStorage.setItem('erp_transfers', JSON.stringify(state.transfers));
+        }
+
+        function addContractorDues() {
+            let name = document.getElementById('contr-name').value;
+            let service = document.getElementById('contr-service').value;
+            let qty = Number(document.getElementById('contr-qty').value);
+            let rate = Number(document.getElementById('contr-rate').value);
+            let total = qty * rate;
+            if(!name) return;
+            state.contractors.push({ name, service, qty, total, status: 'مستحق' });
+            localStorage.setItem('erp_contractors', JSON.stringify(state.contractors));
+            renderContractors();
+            alert('تم التسجيل');
+        }
+
+        function renderContractors() {
+            let tbody = document.getElementById('contractors-table-body');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            state.contractors.forEach((con, index) => {
+                tbody.innerHTML += `
+                    <tr><td>${con.name}</td><td>${con.service}</td><td>${con.qty}</td><td>${con.total}</td><td>${con.status}</td>
+                    <td><button class="btn btn-primary" style="padding:2px 6px;" onclick="state.contractors[index].status='تم الصرف'; renderContractors();">صرف</button>
+                    <button class="btn btn-danger" style="padding:2px 6px;" onclick="state.contractors.splice(${index},1); renderContractors();">حذف</button></td></tr>`;
+            });
+            localStorage.setItem('erp_contractors', JSON.stringify(state.contractors));
+        }
+
+        function createReservation() {
+            let cust = document.getElementById('res-cust').value;
+            let barcode = document.getElementById('res-prod-select').value;
+            let qty = document.getElementById('res-qty').value;
+            let deposit = document.getElementById('res-deposit').value;
+            let product = state.products.find(p => p.barcode === barcode);
+            if(!cust || !product) return;
+            state.reservations.push({ cust, product: product.name, qty, deposit, time: new Date().toLocaleDateString('ar-EG'), status: 'ساري' });
+            localStorage.setItem('erp_reservations', JSON.stringify(state.reservations));
+            renderReservations();
+            alert('تم الحجز');
+        }
+
+        function renderReservations() {
+            let tbody = document.getElementById('reservations-table-body');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            state.reservations.forEach((res, index) => {
+                tbody.innerHTML += `
+                    <tr><td>${res.cust}</td><td>${res.product}</td><td>${res.qty}</td><td>${res.deposit}</td><td>${res.time}</td><td>${res.status}</td>
+                    <td><button class="btn btn-danger" style="padding: 3px 8px; font-size: 0.8rem;" onclick="state.reservations.splice(${index},1); renderReservations();">حذف</button></td></tr>`;
+            });
+            localStorage.setItem('erp_reservations', JSON.stringify(state.reservations));
+        }
+
+        function processReturn() {
+            let cust = document.getElementById('ret-cust-select').value;
+            let type = document.getElementById('ret-type').value;
+            let barcode = document.getElementById('ret-product-select').value;
+            let qty = Number(document.getElementById('ret-qty').value);
+            let price = Number(document.getElementById('ret-price').value) || 0;
+            let reason = document.getElementById('ret-reason').value;
+            let product = state.products.find(p => p.barcode === barcode);
+            if(!product) return;
+            let totalValue = qty * price;
+            state.returns.push({ date: new Date().toLocaleDateString('ar-EG'), cust, type, product: product.name, qty, totalValue, reason });
+            localStorage.setItem('erp_returns', JSON.stringify(state.returns));
+            product.stock += qty;
+            renderInventory();
+            renderReturns();
+            alert('تم إتمام المرتجع');
+        }
+
+        function renderReturns() {
+            let tbody = document.getElementById('returns-table-body');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            state.returns.forEach((ret, index) => {
+                tbody.innerHTML += `
+                    <tr><td>${ret.date}</td><td>${ret.cust}</td><td>${ret.type}</td><td>${ret.product}</td><td>${ret.qty}</td><td>${ret.totalValue}</td><td>${ret.reason}</td>
+                    <td><button class="btn btn-danger" style="padding: 3px 8px; font-size: 0.8rem;" onclick="state.returns.splice(${index},1); renderReturns();">حذف</button></td></tr>`;
+            });
+            localStorage.setItem('erp_returns', JSON.stringify(state.returns));
+        }
+
+        function changeUserPassword() {
+            let role = document.getElementById('chg-role').value;
+            let oldPass = document.getElementById('old-pass').value;
+            let newPass = document.getElementById('new-pass').value;
+            if (oldPass !== state.passwords[role]) { alert('كلمة المرور القديمة خطأ'); return; }
+            state.passwords[role] = newPass;
+            localStorage.setItem('erp_passwords', JSON.stringify(state.passwords));
+            alert('تم تغيير كلمة المرور بنجاح');
+        }
+
+        /* --- الإصلاح الجذري لدالة التصدير لتجنب أخطاء بنية كائنات الفواتير المعقدة --- */
+        function exportSeparateSheetsExcel() {
+            const workbook = XLSX.utils.book_new();
+
+            const sheetsData = [
+                { data: state.invoicesArchive, name: "المبيعات" },
+                { data: state.products, name: "المخازن" },
+                { data: state.customers, name: "العملاء" },
+                { data: state.treasury, name: "الخزنة" },
+                { data: state.returns, name: "المرتجعات" },
+                { data: state.transfers, name: "التحويلات" },
+                { data: state.contractors, name: "الصنايعية" },
+                { data: state.reservations, name: "الحجوزات" }
+            ];
+
+            sheetsData.forEach(item => {
+                let cleanData = item.data;
+                // التأكد من أن كل جدول يحتوي على بيانات مسطحة تناسب الإكسيل
+                if (item.name === "المبيعات") {
+                    cleanData = item.invoicesArchive || item.data.map(inv => ({
+                        رقم_الفاتورة: inv.invoiceNo,
+                        التاريخ: inv.dateTime,
+                        العميل: inv.customer,
+                        الفرع: inv.branch,
+                        المندوب: inv.rep,
+                        الإجمالي: inv.total,
+                        الخصم: inv.discount,
+                        الصافي: inv.net,
+                        المدفوع: inv.paid,
+                        المتبقي: inv.remain,
+                        طريقة_الدفع: inv.payType
+                    }));
+                }
+
+                let wsData = cleanData.length > 0 ? cleanData : [{}];
+                const ws = XLSX.utils.json_to_sheet(wsData);
+                XLSX.utils.book_append_sheet(workbook, ws, item.name);
+            });
+
+            XLSX.writeFile(workbook, `AlFouad_ERP_Full_Sheets_${new Date().toLocaleDateString('en-GB').replace(/\//g, '-')}.xlsx`);
+            alert('تم تحميل ملف الإكسيل الذي يحتوي على كل قسم في شيت مستقل بنجاح!');
+        }
     </script>
 </body>
 </html>
